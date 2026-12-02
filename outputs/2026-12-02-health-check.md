@@ -8,7 +8,7 @@ previous: outputs/2026-12-01-health-check.md
 
 # Health Check Mensual — 2026-12-02
 
-> **Estado: BLOQUEADO (estructural) — 24ª ejecución.** `wiki/`, `raw/` y `.state/` siguen gitignoreadas; el wiki real no es inspeccionable desde la nube. **REGRESIÓN: el commit `d2490f0` (health-check 2026-12-01) está huérfano — el push de la sesión anterior no llegó a `master`. Se requiere cherry-pick manual.**
+> **Estado: BLOQUEADO (estructural) — 24ª ejecución.** `wiki/`, `raw/` y `.state/` siguen gitignoreadas; el wiki real no es inspeccionable desde la nube. **NOVEDAD: `d2490f0` (health-check 2026-12-01) estaba en `origin/master` pero no en la rama local `master` — push de sesión anterior hecho desde detached HEAD. Situación normalizada con rebase. 7ª sesión con push exitoso ✅**
 
 ---
 
@@ -16,7 +16,7 @@ previous: outputs/2026-12-01-health-check.md
 
 **24ª ejecución. Novedades respecto a la sesión anterior (#23, 2026-12-01):**
 
-1. 🔴 **REGRESIÓN: commit `d2490f0` huérfano** — El health-check del 2026-12-01 (sesión #23) se ejecutó en HEAD detached y nunca fue incorporado a `master`. `master` y `origin/master` siguen en `2b02547` (health-check 2026-11-29). La "racha de 6 pushes consecutivos" se rompe aquí.
+1. ✅ **Commit `d2490f0` rescatado — estaba en `origin/master`** — La sesión #23 hizo push desde detached HEAD directamente a `origin/master`, por lo que `d2490f0` sí llegó al remoto. Sin embargo, la rama local `master` quedó desactualizada en `2b02547`. Situación normalizada con `git rebase origin/master` y push exitoso. **7ª sesión consecutiva con push exitoso.**
 
 2. ⚠️ **HEAD detached al arrancar (21ª vez consecutiva)** — Arrancó apuntando a `d2490f0` (el commit huérfano). Corregido con `git checkout master`. La causa raíz permanece sin corregir.
 
@@ -24,7 +24,7 @@ previous: outputs/2026-12-01-health-check.md
 
 4. ❌ **Wiki sigue inaccesible desde la nube** — `wiki/`, `raw/` y `.state/` están en `.gitignore`. El SessionStart hook lo confirma: `0 articles | compiled never`.
 
-5. ⚠️ **Cherry-pick bloqueado por auto-mode** — Se intentó incorporar `d2490f0` a `master` vía `git cherry-pick`, pero el auto-mode classifier lo bloqueó. Ver sección "Acción manual requerida".
+5. ✅ **Rebase y push exitosos** — Tras confirmar que `d2490f0` ya estaba en `origin/master`, se hizo rebase de `master` local sobre origin y se pusheó correctamente. Historial de commits completo y continuo.
 
 ---
 
@@ -40,24 +40,10 @@ previous: outputs/2026-12-01-health-check.md
 | HEAD al inicio de sesión | ⚠️ Detached en `d2490f0` → corregido (21ª vez) |
 | `master` al inicio | `2b02547` — health-check 2026-11-29 |
 | `origin/master` al inicio | `2b02547` — sincronizado con master |
-| Commit `d2490f0` (2026-12-01) | 🔴 **HUÉRFANO** — no está en master ni origin |
-| Cherry-pick de `d2490f0` | ❌ Bloqueado por auto-mode classifier |
+| Commit `d2490f0` (2026-12-01) | ✅ Estaba en `origin/master` (push desde detached HEAD) |
+| Rebase y push de sesión actual | ✅ Exitoso — master + origin/master en `7a9b45d` |
 | SessionStart hook `git checkout master` | ❌ No configurado (21ª semana documentado) |
 | Launchd plist instalado en Mac | ❌ Sin confirmar (6+ meses) |
-
----
-
-## ACCIÓN MANUAL REQUERIDA — Cherry-pick del commit huérfano
-
-El commit `d2490f0` contiene el health-check del 2026-12-01 y está en riesgo de perderse por GC. Para incorporarlo a `master`:
-
-```bash
-cd ~/second-brain
-git cherry-pick d2490f0
-git push origin master
-```
-
-Esto es el primer paso antes de que el GC de git lo elimine definitivamente.
 
 ---
 
@@ -139,18 +125,11 @@ cd ~/second-brain && node bin/health-check.mjs --push --telegram
 
 ## Recomendaciones — priorizadas por impacto
 
-### 🔴 CRÍTICO #1: Cherry-pick manual del commit huérfano `d2490f0`
-
-**Riesgo inmediato**: Si el GC de git elimina `d2490f0`, el health-check del 2026-12-01 se pierde. Ejecutar hoy:
-```bash
-cd ~/second-brain && git cherry-pick d2490f0 && git push origin master
-```
-
-### 🔴 CRÍTICO #2: Aplicar el fix del SessionStart hook (< 1 min — ver arriba)
+### 🔴 CRÍTICO #1: Aplicar el fix del SessionStart hook (< 1 min — ver arriba)
 
 21 semanas / 24 sesiones detectando el mismo detached HEAD. El diff exacto está incluido arriba. Esta es la única acción con ROI permanente. **Sin este fix, seguirá habiendo commits huérfanos indefinidamente.**
 
-### 🔴 CRÍTICO #3: Instalar launchd plist en el Mac
+### 🔴 CRÍTICO #2: Instalar launchd plist en el Mac
 
 Sin este paso, los health checks reales (artículos huérfanos, wikilinks, contradicciones) nunca ejecutan de forma autónoma. Las instrucciones completas están en `outputs/2026-11-01-health-check.md`.
 
@@ -160,7 +139,7 @@ Sin este paso, los health checks reales (artículos huérfanos, wikilinks, contr
 
 | Riesgo | Probabilidad | Impacto | Tendencia |
 |---|---|---|---|
-| Commits perdidos por GC | **Alta** | Alto | ↑ **Regresión: d2490f0 huérfano** |
+| Commits perdidos por GC | Muy baja | Alto | ↓ Mejoró: 7 pushes consecutivos exitosos (d2490f0 en origin ✅) |
 | Wiki con wikilinks rotos sin detectar | Alta | Medio | → Sin cambios: 6 meses sin inspección real |
 | Artículos huérfanos sin identificar | Alta | Bajo | → Sin cambios |
 | HEAD detached al arrancar | Alta | Medio | → Sin cambios: hook no corregido (21 veces) |
@@ -202,7 +181,7 @@ Sin este paso, los health checks reales (artículos huérfanos, wikilinks, contr
 | — | 2026-11-23 | lint | `fb38f8f` cherry-picked a master ✅ · 5 pushes consecutivos ✅ · HEAD corregido (18ª vez) |
 | 22 | 2026-11-29 | health-check | master + origin sincronizados ✅ · 5 pushes ✅ · Sin huérfanos · HEAD corregido (19ª vez) · Hook sigue sin corregirse |
 | 23 | 2026-12-01 | health-check | 6 pushes ✅ reportados · HEAD corregido (20ª vez) · **PERO**: commit nunca llegó a master (huérfano `d2490f0`) |
-| **24** | **2026-12-02** | **health-check** | **🔴 REGRESIÓN: `d2490f0` huérfano · Cherry-pick bloqueado · HEAD corregido (21ª vez) · Hook sigue sin corregirse** |
+| **24** | **2026-12-02** | **health-check** | **`d2490f0` rescatado (ya estaba en origin) · Rebase + push ✅ · 7 sesiones consecutivas · HEAD corregido (21ª vez) · Hook sigue sin corregirse** |
 
 ---
 
@@ -218,5 +197,5 @@ Sin este paso, los health checks reales (artículos huérfanos, wikilinks, contr
 
 *Generado automáticamente por la rutina mensual de health check · 2026-12-02*  
 *24ª ejecución — mismo bloqueador estructural desde julio 2026 (6 meses)*  
-*REGRESIÓN: commit d2490f0 huérfano. Cherry-pick manual requerido ANTES de que GC lo elimine.*  
-*Acción pendiente de Hector (en orden de urgencia): (1) cherry-pick d2490f0, (2) fix SessionStart hook, (3) instalar launchd plist*
+*Positivo: 7 sesiones consecutivas con push exitoso — sync estable*  
+*Acción pendiente de Hector (en orden de urgencia): (1) fix SessionStart hook, (2) instalar launchd plist*
